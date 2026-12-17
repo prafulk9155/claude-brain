@@ -6,6 +6,7 @@
 #   bash install.sh --sync          also import your existing Claude transcripts now
 #   bash install.sh --only claude,antigravity   only these tools (claude, antigravity, codex, windsurf)
 #   bash install.sh --no-path       do not touch your shell profile (no `brain` command)
+#   bash install.sh --no-app        do not add the Claude Brain app to Applications / the app menu
 #   bash install.sh --uninstall     remove hooks, rules and the PATH line (your notes stay)
 #
 # Needs Python 3.8+. Safe to run again; changed files are backed up as <name>.brain-backup.
@@ -19,10 +20,11 @@ while [ $# -gt 0 ]; do
     --dry-run|-DryRun) DRY=1; PYARGS="$PYARGS --dry-run" ;;
     --sync|-Sync) SYNC=1 ;;
     --no-path|-NoPath) NOPATH=1 ;;
+    --no-app|-NoApp) PYARGS="$PYARGS --no-app" ;;
     --uninstall|-Uninstall) UNINSTALL=1; PYARGS="$PYARGS --uninstall" ;;
     --only|-Only) shift; PYARGS="$PYARGS --only $1" ;;
     --home) shift; HOMEDIR="$1"; PYARGS="$PYARGS --home $1" ;;
-    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 1 ;;
   esac
   shift

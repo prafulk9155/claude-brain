@@ -7,6 +7,8 @@ lost when you switch model, login, laptop or tool.
   and the current project's note.
 - **Antigravity, Gemini CLI, Codex and Windsurf** get the same rules, so they read and write the same notes.
 - **Windows, macOS and Linux.**
+- **The Claude Brain app**: a light desktop app (Windows, macOS, Linux) to search, read and edit
+  notes, browse projects and sessions, make reports and see the graph. No install, no dependencies.
 - **The `brain` command** works in any terminal: quick notes, search, work reports and timesheets,
   a dashboard and a node graph.
 
@@ -18,7 +20,7 @@ git-ignored, so pushing the repo never publishes your data. Do not remove those 
 
 ## Contents
 [Requirements](#requirements) · [Install (Windows)](#install-windows) · [Install (macOS / Linux)](#install-macos--linux) · [First steps](#first-steps-after-installing) ·
-[Daily use](#daily-use) · [`brain` command](#the-brain-command-any-terminal-any-folder) ·
+[Daily use](#daily-use) · [Desktop app](#the-desktop-app) · [`brain` command](#the-brain-command-any-terminal-any-folder) ·
 [`/brain` in the AI tools](#brain-inside-claude-code-and-antigravity) ·
 [Automatic](#what-happens-automatically-claude-code) · [Folders](#folders) ·
 [Configuration](#configuration) · [Update, move, uninstall](#update-move-uninstall) ·
@@ -73,6 +75,7 @@ and rules point to wherever you ran the installer from.
 | `-Sync` | `--sync` | Also import every Claude Code transcript already on this computer |
 | `-Only claude,antigravity` | `--only claude,antigravity` | Only these tools (`claude`, `antigravity`, `codex`, `windsurf`) |
 | `-NoPath` | `--no-path` | Don't add the `brain` command to your PATH |
+| `-NoApp` | `--no-app` | Don't add the Claude Brain app to the Start menu / Desktop / Applications / app menu |
 | `-Uninstall` | `--uninstall` | Remove hooks, rules blocks and the PATH entry (your notes stay) |
 
 ### What the installer changes
@@ -85,6 +88,7 @@ and rules point to wherever you ran the installer from.
 | Antigravity / Gemini CLI | `~/.gemini/GEMINI.md` rules block + `~/.gemini/antigravity/global_workflows/brain.md` (`/brain` workflow) |
 | Codex CLI | `~/.codex/AGENTS.md` rules block |
 | Windsurf | `~/.codeium/windsurf/memories/global_rules.md` rules block |
+| App launcher | "Claude Brain" in the Start menu and on the Desktop (Windows), `~/Applications/Claude Brain.app` (macOS), `~/.local/share/applications/claude-brain.desktop` (Linux) |
 | PATH | Adds `tools/bin` so `brain` works in any terminal: your user PATH on Windows, a marked block in `~/.zshrc` / `~/.bashrc` on macOS / Linux |
 
 - Tools that aren't installed are skipped. Install them later and run the installer again.
@@ -101,7 +105,7 @@ and rules point to wherever you ran the installer from.
 2. **Tell the AI who you are:** in Claude Code, say *"update my brain profile"* and describe your
    role, stack and how you like to work. This fills `profile/me.md`, which every session reads.
 3. **Set the office/personal split** (optional): see [Configuration](#configuration).
-4. **Look around:** run `brain view` (dashboard) or `brain graph` (node graph).
+4. **Look around:** open the **Claude Brain** app (Start menu / Applications / app menu, or `brain app`).
 
 ## Daily use
 
@@ -115,6 +119,43 @@ You mostly don't have to do anything: Claude Code saves every session by itself.
   `/brain sort-inbox` to file the notes.
 - **Stand-up or timesheet:** `brain report yesterday` or `brain report week -copy`.
 
+## The desktop app
+
+A light app for your brain on Windows, macOS and Linux. It needs only Python (standard library):
+a small server on `127.0.0.1:4445` (local only) shown in its own window, using Edge, Chrome,
+Chromium or Brave in app mode (no tabs, no address bar). With none of those it opens in your
+default browser. It stops by itself when you close the window, so it uses nothing in the background.
+
+**Open it:** the "Claude Brain" launcher the installer adds, `brain app` in any terminal, or
+double-click `app.cmd` (Windows) / `app.command` (macOS). Opening it again while it runs just shows
+another window.
+
+| Page | What you can do |
+|---|---|
+| Home | Counts, sessions per week, recent sessions and recently changed notes |
+| Search (`Ctrl K`) | Search everything as you type; tick "notes only" to skip transcripts. Click a hit to open it with the words highlighted |
+| Notes | Read every note; **edit** profile, project, knowledge, decision, prompt and inbox notes (`Ctrl S` saves); make new ones with `+` |
+| Projects | Every project with its note, Claude memories and sessions; filter office / personal |
+| Sessions | All sessions, filter by text, ticket, project or date |
+| Report | Work report + timesheet for any period, office / personal / one project; copy it |
+| Graph | The node graph |
+| Quick note (`Ctrl N`) | Save a thought to the inbox or straight into a project note |
+
+Also: **Sync sessions** (import transcripts now), **Open folder**, open any note in your editor or
+show it in Explorer / Finder. Sessions, memories and reports are read-only in the app.
+
+| Command | Does |
+|---|---|
+| `brain app` | Open the app |
+| `brain app --install-shortcut` / `--remove-shortcut` | Add / remove the launcher yourself |
+| `brain app --browser` | Use the default browser instead of an app window |
+| `brain app --port 4446` | Another port |
+
+Set `BRAIN_APP_BROWSER` to a browser's path to choose which one draws the window. The window keeps
+its own small browser profile (`%LOCALAPPDATA%\claude-brain-app`, `~/Library/Caches/claude-brain-app`
+or `~/.cache/claude-brain-app`), separate from your normal browsing. Every write needs a per-run key
+that only the app's own page has, and requests from any other site or host name are refused.
+
 ## The `brain` command (any terminal, any folder)
 
 | Command | Does |
@@ -127,6 +168,7 @@ You mostly don't have to do anything: Claude Code saves every session by itself.
 | `brain last [N]` | The last N sessions (default 10) |
 | `brain project [NAME]` | Show a project's note (default: the current folder's name) |
 | `brain report [period]` | Work report + timesheet, saved to `reports/` (default: this week) |
+| `brain app` | Open the [desktop app](#the-desktop-app) |
 | `brain view` | Build and open the dashboard (`brain-dashboard.html`), with copy-prompt buttons |
 | `brain graph [port]` | Node graph of projects, memories, sessions and notes at http://127.0.0.1:4444 (local only; Ctrl+C stops it). Or double-click `graph.cmd` (Windows) / `graph.command` (macOS) |
 | `brain sync` | Import every Claude Code transcript on this computer now |
@@ -180,7 +222,7 @@ notes by hand (or you run `brain note`).
 | `prompts/` | Prompts worth reusing | you |
 | `inbox/` | Captures from `brain note` / `clip` / `add` | you |
 | `sessions/`, `SESSIONS.md`, `PROJECTS-INDEX.md`, `brain-dashboard.html`, `memory-mirror/`, `config-backup/`, `reports/` | History and reports | **automatic: don't edit** |
-| `tools/` | Scripts (`install.py`, `brain_save.py`, `brain_report.py`, `brain_view.py`, `brain_server.py`, `brain_cli.py` = the `brain` command) | — |
+| `tools/` | Scripts (`install.py`, `brain_save.py`, `brain_report.py`, `brain_view.py`, `brain_server.py`, `brain_app.py` + `app.html` = the desktop app, `brain_cli.py` = the `brain` command) | — |
 | `templates/` | What the installer copies; edit these to change the rules | — |
 
 `CLAUDE.md` in this folder is the operating manual every AI follows when it works in the brain.
@@ -261,6 +303,8 @@ Moving between Windows and a Mac works the same way: the notes are plain markdow
 | Sessions aren't being saved | Check `~/.claude/settings.json` has hooks that run `brain_save.py`; run the installer again; then `brain sync` to catch up. macOS / Linux: check `python3 --version` works in a terminal |
 | Installer says `SKIPPED ... not valid JSON` | Fix the JSON in that file (a stray comma is common), then run the installer again |
 | An AI tool doesn't know about the brain | Restart the tool. If it was installed after the brain, run the installer again |
+| The app opens in a browser tab, not its own window | No Edge / Chrome / Chromium / Brave found. Install one, or set `BRAIN_APP_BROWSER` to its path |
+| The app says port 4445 is in use | Another program has it: `brain app --port 4446` |
 | `brain graph` says the port is busy | It's already running and opens in the browser; or use another port: `brain graph 4500` |
 | `brain status` / `last` errors on a fresh install | No sessions yet: run `brain sync`, or use Claude Code once |
 

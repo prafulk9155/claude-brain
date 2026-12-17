@@ -20,7 +20,7 @@ repos, claude.ai Projects, artifacts, plugins or anything other users could get.
 | `prompts/` | Prompts worth reusing | user / agent |
 | `inbox/` | Quick captures from `brain note` / `brain clip` / `brain add` | user; the agent sorts them on request |
 | `brain-dashboard.html`, `SESSIONS.md`, `PROJECTS-INDEX.md`, `sessions/`, `memory-mirror/`, `config-backup/`, `reports/` | History and reports | **auto** (hooks / `brain` command) |
-| `tools/` | `install.py` (installer), `brain_save.py` (hook), `brain_report.py`, `brain_view.py`, `brain_server.py` + `graph.html`, `brain_cli.py` + `bin/brain` / `bin/brain.cmd` (the `brain` command, any OS) | — |
+| `tools/` | `install.py` (installer), `brain_save.py` (hook), `brain_report.py`, `brain_view.py`, `brain_server.py` + `graph.html`, `brain_app.py` + `app.html` (desktop app), `brain_cli.py` + `bin/brain` / `bin/brain.cmd` (the `brain` command, any OS) | — |
 | `templates/` | Starter files and rule blocks the installer copies | — |
 
 Never hand-edit the **auto** files: they are rewritten.

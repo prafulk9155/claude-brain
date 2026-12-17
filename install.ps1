@@ -6,13 +6,14 @@
     .\install.ps1 -Sync           also import your existing Claude transcripts now
     .\install.ps1 -Only claude,antigravity   only these tools (claude, antigravity, codex, windsurf)
     .\install.ps1 -NoPath         do not touch your PATH (no `brain` command)
+    .\install.ps1 -NoApp          do not add the Claude Brain app to the Start menu / Desktop
     .\install.ps1 -Uninstall      remove hooks, rules and PATH entry (your notes stay)
 
   Needs Python 3.8+ on PATH. Safe to run again; changed files are backed up as <name>.brain-backup.
 #>
 [CmdletBinding()]
 param(
-  [switch]$DryRun, [switch]$Sync, [switch]$NoPath, [switch]$Uninstall,
+  [switch]$DryRun, [switch]$Sync, [switch]$NoPath, [switch]$NoApp, [switch]$Uninstall,
   [string[]]$Only = @(), [string]$HomeDir = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -38,6 +39,7 @@ if (-not $py) {
 $args2 = @((Join-Path $Brain 'tools\install.py'))
 if ($DryRun) { $args2 += '--dry-run' }
 if ($Uninstall) { $args2 += '--uninstall' }
+if ($NoApp) { $args2 += '--no-app' }
 if ($Only.Count) { $args2 += @('--only', ($Only -join ',')) }
 if ($HomeDir) { $args2 += @('--home', $HomeDir) }
 & $py @args2

@@ -11,6 +11,8 @@
                                yesterday, week, lastweek, month, lastmonth, 7d, 30d,
                                2026-12-08, 2026-12-01..2026-12-11
                                options: -office | -personal, -p REPO, -copy, -open
+  brain app                    open the Claude Brain desktop app (search, notes, report, graph)
+  brain app --install-shortcut add it to the Start menu / Applications / app menu
   brain graph [port]           node graph website on http://127.0.0.1:4444 (Ctrl+C to stop)
   brain view                   open the visual dashboard (projects, sessions, notes, prompts)
   brain sync                   import every Claude transcript on this computer now
@@ -291,6 +293,21 @@ def cmd_graph(args):
         return 0
 
 
+def cmd_app(args):
+    """Start the desktop app detached, so this terminal is free at once (the app stops when its window closes)."""
+    script = str(TOOLS / "brain_app.py")
+    if any(a.startswith("--") and a not in ("--browser", "--port") for a in args) or "-h" in args:
+        return py("brain_app.py", *args)[0]  # --install-shortcut, --help, ...: run in the foreground
+    if IS_WIN:
+        exe = Path(sys.executable).with_name("pythonw.exe")
+        subprocess.Popen([str(exe if exe.exists() else sys.executable), script, *args],
+                         creationflags=0x00000008 | 0x00000200, close_fds=True)
+    else:
+        subprocess.Popen([sys.executable, script, *args], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(f"{GREEN}Claude Brain app opening (http://127.0.0.1:4445). Close its window to stop it.{RESET}")
+
+
 def cmd_view(args):
     no_browser = pop_switch(args, ("-nobrowser", "--no-browser"))
     sys.path.insert(0, str(TOOLS))
@@ -326,7 +343,7 @@ def cmd_code(args):
 
 COMMANDS = {
     "note": cmd_note, "clip": cmd_clip, "add": cmd_add, "find": cmd_find, "last": cmd_last,
-    "project": cmd_project, "report": cmd_report, "graph": cmd_graph, "view": cmd_view,
+    "project": cmd_project, "report": cmd_report, "graph": cmd_graph, "app": cmd_app, "view": cmd_view,
     "status": cmd_status, "code": cmd_code,
     "sync": lambda a: py("brain_save.py", "backfill")[0],
     "open": lambda a: open_path(BRAIN),

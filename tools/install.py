@@ -11,7 +11,7 @@ What it does, for the current user only (never org/managed settings):
 Every file it changes is backed up once as <name>.brain-backup. Re-running is safe (idempotent).
 
   python tools/install.py [--dry-run] [--uninstall] [--only claude,antigravity,codex,windsurf]
-                          [--home PATH]      (home override, for testing)
+                          [--no-app] [--home PATH]      (home override, for testing)
 """
 import argparse
 import json
@@ -201,6 +201,32 @@ def uninstall_agents(ctx: Ctx, only):
                     path.unlink()
 
 
+# ---- Desktop app launcher -----------------------------------------------------------------------
+
+def app_shortcut(ctx: Ctx, remove: bool = False):
+    sys.path.insert(0, str(BRAIN / "tools"))
+    import brain_app
+    print("Desktop app")
+    all_paths = brain_app.shortcut_paths(ctx.home)
+    paths = [p for i, p in enumerate(all_paths) if remove or i == 0 or p.parent.exists()]
+    if remove:
+        paths = [p for p in paths if p.exists()]
+        if ctx.dry:
+            for p in paths:
+                ctx.say("remove", p)
+        elif paths:
+            brain_app.remove_shortcut(ctx.home)
+        return
+    if ctx.dry:
+        for p in paths:
+            ctx.say("update" if p.exists() else "create", p, "Claude Brain app launcher")
+    else:
+        try:
+            brain_app.install_shortcut(ctx.home)
+        except Exception as ex:  # noqa: BLE001  (a launcher is a nice-to-have, never fail the install)
+            print(f"  could not create the app launcher ({ex}); run: python tools/brain_app.py --install-shortcut")
+
+
 # ---- Brain folder --------------------------------------------------------------------------------
 
 def seed(ctx: Ctx):
@@ -226,6 +252,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
     ap.add_argument("--uninstall", action="store_true", help="remove hooks / blocks / commands (your notes stay)")
     ap.add_argument("--only", default="", help="comma list: claude,antigravity,codex,windsurf (default: all that are found)")
+    ap.add_argument("--no-app", action="store_true", help="do not add the Claude Brain app to the Start menu / Applications")
     ap.add_argument("--home", default="", help="use this folder as the user's home (testing)")
     a = ap.parse_args()
 
@@ -238,12 +265,16 @@ def main():
         if not only or "claude" in only:
             uninstall_claude(ctx)
         uninstall_agents(ctx, only - {"claude"})
+        if not only:
+            app_shortcut(ctx, remove=True)
         print("\nUninstalled. Your notes in the brain folder were not touched.")
         return
     seed(ctx)
     if not only or "claude" in only:
         install_claude(ctx)
     install_agents(ctx, only - {"claude"})
+    if not a.no_app and not only:
+        app_shortcut(ctx)
     print("\nDry run only: nothing was changed." if a.dry_run else "\nDone.")
 
 
