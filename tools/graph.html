@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Brain</title>
+<style>
+.viz-root{color-scheme:light;--surface-0:#f6f6f4;--surface-1:#ffffff;--border:#e3e3df;--grid:#ececea;--edge:#c9c9c4;
+--text-primary:#191919;--text-secondary:#666666;--neutral:#4a4a4a;
+--series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--series-4:#f2a600;--chip:#f0f0ec}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+--surface-0:#121212;--surface-1:#191919;--border:#2e2e2e;--grid:#262626;--edge:#3d3d3d;--text-primary:#efefef;--text-secondary:#9c9c9c;--neutral:#bdbdbd;
+--series-1:#338ced;--series-2:#e76624;--series-3:#00a888;--series-4:#d28e05;--chip:#242424}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-0:#121212;--surface-1:#191919;--border:#2e2e2e;--grid:#262626;--edge:#3d3d3d;
+--text-primary:#efefef;--text-secondary:#9c9c9c;--neutral:#bdbdbd;--series-1:#338ced;--series-2:#e76624;--series-3:#00a888;--series-4:#d28e05;--chip:#242424}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+.viz-root{font:13.5px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--surface-0);color:var(--text-primary);height:100vh;display:grid;grid-template-columns:1fr minmax(280px,34vw);grid-template-rows:auto 1fr}
+@media (max-width:900px){.help{display:none}}
+.viz-root.panel-closed{grid-template-columns:1fr 0}
+.bar{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface-1);flex-wrap:wrap}
+.bar h1{font-size:16px;margin:0 8px 0 0;white-space:nowrap}
+input,button,select{font:inherit;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:7px;padding:6px 10px}
+button{cursor:pointer}button:hover{background:var(--chip)}
+input[type=search]{width:260px}
+.daterange{display:inline-flex;gap:4px;align-items:center}
+input[type=date]{padding:5px 6px;width:140px}
+.daterange.on select,.daterange.on input{border-color:var(--series-1)}
+.sub{color:var(--text-secondary);font-size:12px}
+#stage{position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%;cursor:grab}canvas.drag{cursor:grabbing}
+.legend{position:absolute;left:12px;bottom:12px;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;display:grid;grid-template-columns:auto auto;gap:4px 8px;align-items:center}
+.legend svg{display:block}
+.help{position:absolute;right:12px;bottom:12px;font-size:11.5px;color:var(--text-secondary);background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 10px;max-width:330px}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;max-width:340px}
+aside{border-left:1px solid var(--border);background:var(--surface-1);overflow:auto;padding:16px 18px}
+.panel-closed aside{display:none}
+aside h2{font-size:16px;margin:0 0 4px;word-break:break-word}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:1px 8px;font-size:11.5px;color:var(--text-secondary);margin-right:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px;margin:10px 0}
+.kv b{color:var(--text-secondary);font-weight:500}
+.kv code,.md code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--chip);padding:1px 4px;border-radius:4px;word-break:break-all}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.actions button{font-size:12px;padding:5px 9px}
+.md{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;font-size:13px}
+.md h1{font-size:17px}.md h2{font-size:15px;margin:16px 0 6px}.md h3{font-size:14px}
+.md pre{background:var(--chip);padding:8px 10px;border-radius:6px;overflow:auto;font-size:12px}
+.md pre code{background:none;padding:0}
+.md table{border-collapse:collapse;font-size:12px}.md td,.md th{border:1px solid var(--border);padding:3px 6px}
+.md details{margin:6px 0}.md summary{cursor:pointer;color:var(--text-secondary)}
+.md a{color:var(--series-1)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text-primary);color:var(--surface-1);padding:7px 14px;border-radius:8px;display:none;font-size:13px;z-index:9}
+.empty{color:var(--text-secondary)}
+</style></head>
+<body><div class="viz-root" id="app">
+<div class="bar">
+  <h1>🧠 My Brain</h1>
+  <select id="repo" title="Show only one repo and its nodes"><option value="">All repos</option></select>
+  <span class="daterange" title="Show only sessions in this date range">
+    <select id="range">
+      <option value="">Any date</option><option value="today">Today</option><option value="7">Last 7 days</option>
+      <option value="30">Last 30 days</option><option value="month">This month</option><option value="lastmonth">Last month</option>
+      <option value="custom">Custom…</option>
+    </select>
+    <input type="date" id="from" title="From (inclusive)"><span class="sub">→</span><input type="date" id="to" title="To (inclusive)">
+  </span>
+  <input type="search" id="q" placeholder="Search nodes… (Enter = jump)">
+  <button id="expandAll" title="Open every project and its children">Expand all</button>
+  <button id="collapse" title="Back to brain + projects">Collapse</button>
+  <button id="fit">Fit</button>
+  <select id="names" title="Which node names to show (right-click a node to show/hide names for just that branch)">
+    <option value="auto">Names: auto</option>
+    <option value="all">Names: all</option>
+    <option value="branches">Names: branches only</option>
+    <option value="none">Names: none</option>
+  </select>
+  <button id="resetNames" title="Forget all per-branch show/hide choices">Reset branch names</button>
+  <button id="reload" title="Reload data from disk">Refresh data</button>
+  <button id="panelBtn">Panel</button>
+  <button id="theme">Theme</button>
+  <span class="sub" id="info"></span>
+</div>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="tip" id="tip"></div>
+  <div class="legend" id="legend"></div>
+  <div class="help">Click a node to open it (and expand / collapse its children) · <b>right-click</b> a node to show / hide names for its whole branch · drag nodes · scroll to zoom · drag the background to pan · double-click a node to expand everything under it</div>
+</div>
+<aside id="panel"><div class="empty">Click any node.</div></aside>
+<div class="toast" id="toast">Copied</div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const app = $('#app'), cv = $('#cv'), ctx = cv.getContext('2d'), tip = $('#tip');
+let G = null, byId = new Map(), kids = new Map(), expanded = new Set(['root', 'g:Projects']);
+let vis = [], visLinks = [], selected = null, hover = null, matches = new Set();
+let view = {x: 0, y: 0, k: 1}, alpha = 1, W = 0, H = 0;
+const hashGet = k => decodeURIComponent((location.hash.match(new RegExp(k + '=([^&]+)')) || [])[1] || '');
+let focus = hashGet('repo');  // selected repo ('' = all)
+// ---------- date range for sessions ('' = open end); kept in the address with the repo ----------
+let dateFrom = hashGet('from'), dateTo = hashGet('to'), rangePreset = hashGet('range');
+const rangeOn = () => !!(dateFrom || dateTo);
+const inRange = n => { const d = (n.date || '').slice(0, 10); return (!dateFrom || d >= dateFrom) && (!dateTo || d <= dateTo); };
+const sessionsIn = projId => { const g = byId.get('s:' + projId.slice(2)); return g ? (kids.get(g.id) || []).filter(id => inRange(byId.get(id))).length : 0; };
+function writeHash() {
+  const parts = [];
+  if (focus) parts.push('repo=' + encodeURIComponent(focus));
+  if (rangePreset && rangePreset !== 'custom') parts.push('range=' + rangePreset);
+  else { if (dateFrom) parts.push('from=' + dateFrom); if (dateTo) parts.push('to=' + dateTo); }
+  history.replaceState(null, '', parts.length ? '#' + parts.join('&') : location.pathname);
+}
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function presetDates(p) {  // presets are relative to today, so a bookmarked "last 7 days" stays current
+  const t = new Date(), today = ymd(t);
+  if (p === 'today') return [today, today];
+  if (p === '7' || p === '30') { const f = new Date(t); f.setDate(t.getDate() - (+p - 1)); return [ymd(f), today]; }
+  if (p === 'month') return [ymd(new Date(t.getFullYear(), t.getMonth(), 1)), today];
+  if (p === 'lastmonth') return [ymd(new Date(t.getFullYear(), t.getMonth() - 1, 1)), ymd(new Date(t.getFullYear(), t.getMonth(), 0))];
+  return [dateFrom, dateTo];
+}
+if (rangePreset && rangePreset !== 'custom') [dateFrom, dateTo] = presetDates(rangePreset);
+else if (rangeOn()) rangePreset = 'custom';
+function applyRange() {
+  $('.daterange').classList.toggle('on', rangeOn());
+  $('#range').value = rangePreset || ''; $('#from').value = dateFrom; $('#to').value = dateTo;
+  writeHash();
+  if (!G) return;
+  if (rangeOn()) {  // open the projects that have sessions in range, and their Sessions groups
+    G.nodes.filter(n => n.type === 'project' && sessionsIn(n.id) > 0).forEach(p => { expanded.add(p.id); expanded.add('s:' + p.label); });
+  }
+  updateInfo(); rebuild(); fit();
+  if (selected) select(selected, false);
+}
+function updateInfo() {
+  const r = byId.get('root'), base = `${r.counts.projects} projects · ${r.counts.sessions} sessions · ${r.counts.notes} notes · data ${G.generated}`;
+  if (!rangeOn()) { $('#info').textContent = base; return; }
+  const ss = G.nodes.filter(n => n.type === 'session' && inRange(n) && (!focus || n.id && byId.get(byId.get(n.parent).parent).label === focus));
+  const ps = new Set(ss.map(s => byId.get(s.parent).parent));
+  $('#info').textContent = `${ss.length} session${ss.length === 1 ? '' : 's'} in ${ps.size} project${ps.size === 1 ? '' : 's'} between ${dateFrom || 'start'} and ${dateTo || 'now'} · ${base}`;
+}
+// shown name: Sessions groups count only what is in range
+const displayLabel = n => (rangeOn() && n.id.startsWith('s:') && n.type === 'group')
+  ? `Sessions (${(kids.get(n.id) || []).filter(id => inRange(byId.get(id))).length} of ${(kids.get(n.id) || []).length})` : n.label;
+const DPR = window.devicePixelRatio || 1;
+
+// ---------- encoding: color by type (fixed palette order) + shape + size, legend below ----------
+const TYPES = {
+  root:    {label: 'Brain',   r: 16, shape: 'circle',  col: '--neutral'},
+  group:   {label: 'Group',   r: 8,  shape: 'ring',    col: '--neutral'},
+  project: {label: 'Project', r: 11, shape: 'circle',  col: '--series-1'},
+  session: {label: 'Session', r: 5,  shape: 'circle',  col: '--series-2'},
+  note:    {label: 'Note',    r: 7,  shape: 'square',  col: '--series-3'},
+  memory:  {label: 'Memory',  r: 7,  shape: 'diamond', col: '--series-4'},
+};
+let C = {};
+function readColors() {
+  const cs = getComputedStyle(app);
+  ['--neutral','--series-1','--series-2','--series-3','--series-4','--edge','--text-primary','--text-secondary','--surface-0','--surface-1'].forEach(v => C[v] = cs.getPropertyValue(v).trim());
+}
+function legendSvg(t) {
+  const c = `var(${TYPES[t].col})`;
+  const shapes = {
+    circle: `<circle cx="8" cy="8" r="${t === 'session' ? 4 : 6}" fill="${c}"/>`,
+    ring: `<circle cx="8" cy="8" r="5.5" fill="none" stroke="${c}" stroke-width="2"/>`,
+    square: `<rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="${c}"/>`,
+    diamond: `<path d="M8 1.5 L14.5 8 L8 14.5 L1.5 8 Z" fill="${c}"/>`};
+  return `<svg width="16" height="16">${shapes[TYPES[t].shape]}</svg>`;
+}
+$('#legend').innerHTML = Object.keys(TYPES).map(t => `${legendSvg(t)}<span>${TYPES[t].label}</span>`).join('');
+
+// ---------- data ----------
+async function load(keepView) {
+  G = await (await fetch('/api/graph')).json();
+  const old = byId;
+  byId = new Map(); kids = new Map();
+  G.nodes.forEach(n => {
+    const o = old.get(n.id);
+    Object.assign(n, o ? {x: o.x, y: o.y, vx: 0, vy: 0, fixed: o.fixed} : {});
+    byId.set(n.id, n);
+    if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n.id); }
+  });
+  const r = byId.get('root'); if (r.x === undefined || isNaN(r.x)) { r.x = 0; r.y = 0; r.vx = 0; r.vy = 0; }
+  updateInfo();
+  if (!keepView && rangeOn()) G.nodes.filter(n => n.type === 'project' && sessionsIn(n.id) > 0).forEach(p => { expanded.add(p.id); expanded.add('s:' + p.label); });
+  const sel = $('#repo'), projs = G.nodes.filter(n => n.type === 'project').sort((a, b) => a.label.localeCompare(b.label, undefined, {sensitivity: 'base'}));
+  sel.innerHTML = '<option value="">All repos</option>' + projs.map(p => `<option value="${esc(p.label)}">${esc(p.label)} (${p.count})</option>`).join('');
+  if (focus && !byId.has('p:' + focus)) focus = '';
+  sel.value = focus;
+  if (!keepView && focus) { setFocus(focus); return; }
+  rebuild(); if (!keepView) setTimeout(fit, 700);
+  if (selected && byId.has(selected.id)) select(byId.get(selected.id), false);
+}
+function rebuild() {
+  vis = []; visLinks = [];
+  const hidden = n =>
+    (focus && ((n.parent === 'root' && n.id !== 'g:Projects') || (n.type === 'project' && n.label !== focus))) ||
+    (rangeOn() && n.type === 'session' && !inRange(n)) ||
+    (rangeOn() && n.type === 'project' && n.label !== focus && sessionsIn(n.id) === 0);  // no work in range: hide the repo
+  const walk = id => {
+    const n = byId.get(id); if (hidden(n)) return;
+    vis.push(n);
+    if (n.parent) visLinks.push([byId.get(n.parent), n]);
+    if (expanded.has(id)) (kids.get(id) || []).forEach(walk);
+  };
+  walk('root');
+  vis.forEach(n => {
+    if (n.x === undefined) {  // new node: spread siblings evenly around the parent, pointing away from the grandparent
+      const p = byId.get(n.parent) || {x: 0, y: 0, id: ''}, sib = kids.get(n.parent) || [n.id], i = sib.indexOf(n.id);
+      const gp = byId.get(p.parent), base = gp ? Math.atan2(p.y - gp.y, p.x - gp.x) : 0;
+      const spread = gp ? Math.PI * 1.4 : Math.PI * 2, a = base - spread / 2 + spread * (i + 0.5) / sib.length;
+      const d = linkLen(p) * (0.8 + Math.random() * 0.4);
+      n.x = p.x + Math.cos(a) * d; n.y = p.y + Math.sin(a) * d;
+    }
+    if (!(n.vx >= -Infinity)) n.vx = 0;  // covers undefined / NaN
+    if (!(n.vy >= -Infinity)) n.vy = 0;
+  });
+  alpha = Math.max(alpha, 0.8);
+}
+const hasKids = n => (kids.get(n.id) || []).length > 0;
+const ancestors = n => { const a = []; while (n && n.parent) { a.push(n.parent); n = byId.get(n.parent); } return a; };
+function expandDeep(id) { expanded.add(id); (kids.get(id) || []).forEach(expandDeep); }
+
+// ---------- names (labels): a global mode + show/hide per branch; the nearest branch choice wins ----------
+let nameMode = localStorage.getItem('brainNameMode') || 'auto';
+let nameOv = new Map(JSON.parse(localStorage.getItem('brainNameOv') || '[]'));  // node id -> 'show' | 'hide'
+const saveNames = () => { localStorage.setItem('brainNameMode', nameMode); localStorage.setItem('brainNameOv', JSON.stringify([...nameOv])); };
+function nameOverride(n) {  // nearest choice on this node or any ancestor
+  for (let c = n; c; c = c.parent && byId.get(c.parent)) if (nameOv.has(c.id)) return {state: nameOv.get(c.id), at: c};
+  return null;
+}
+function showLabel(n) {
+  if (n === selected || n === hover || matches.has(n.id)) return true;
+  const ov = nameOverride(n);
+  if (ov) return ov.state === 'show';
+  const branch = ['root', 'group', 'project'].includes(n.type);
+  return nameMode === 'all' || (nameMode === 'branches' && branch) || (nameMode === 'auto' && (branch || view.k > 1.8));
+}
+function setBranchNames(n, state) {  // state: 'show' | 'hide' | null (follow the setting above it)
+  // clear choices further down so the new choice covers the whole branch
+  const clear = id => { nameOv.delete(id); (kids.get(id) || []).forEach(clear); };
+  clear(n.id);
+  if (state) nameOv.set(n.id, state);
+  saveNames();
+}
+// pick a repo: show only brain -> Projects -> that repo and everything under it ('' = all repos)
+function setFocus(name) {
+  focus = name; $('#repo').value = name;
+  writeHash();
+  G.nodes.forEach(n => { delete n.x; delete n.y; n.vx = n.vy = 0; n.fixed = false; });  // fresh layout
+  const r = byId.get('root'); r.x = r.y = 0;
+  expanded = new Set(['root', 'g:Projects']); matches = new Set(); $('#q').value = '';
+  if (name) expandDeep('p:' + name);
+  if (rangeOn()) G.nodes.filter(n => n.type === 'project' && sessionsIn(n.id) > 0).forEach(p => { expanded.add(p.id); expanded.add('s:' + p.label); });
+  alpha = 1; frame = 0; updateInfo(); rebuild(); fit();
+  select(byId.get(name ? 'p:' + name : 'root'), false);
+}
+
+// ---------- physics ----------
+// link length grows with the number of children, so big groups get room
+const linkLen = p => (p.type === 'root' ? 170 : p.type === 'project' ? 80 : 50) + Math.min(260, (kids.get(p.id) || []).length * 6);
+let userView = false, frame = 0;
+function tick() {
+  if (alpha < 0.003) return;
+  if (!userView && ++frame % 8 === 0) fit(true);  // keep everything in view until you pan/zoom yourself
+  const n = vis.length;
+  for (let i = 0; i < n; i++) {
+    const a = vis[i];
+    for (let j = i + 1; j < n; j++) {
+      const b = vis[j]; let dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy || 0.01;
+      if (d2 > 250000) continue;
+      const big = t => t === 'root' || t === 'group' || t === 'project';
+      const f = (big(a.type) && big(b.type) ? 4000 : 1400) / d2 * alpha;
+      const d = Math.sqrt(d2); dx /= d; dy /= d;
+      a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+    }
+  }
+  visLinks.forEach(([p, c]) => {
+    const want = linkLen(p);
+    let dx = c.x - p.x, dy = c.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+    const f = (d - want) * 0.05 * alpha; dx /= d; dy /= d;
+    c.vx -= dx * f; c.vy -= dy * f; p.vx += dx * f * 0.35; p.vy += dy * f * 0.35;
+  });
+  vis.forEach(v => {
+    if (v.type === 'root') { v.vx -= v.x * 0.02; v.vy -= v.y * 0.02; }
+    if (v.fixed) { v.vx = v.vy = 0; return; }
+    v.vx *= 0.6; v.vy *= 0.6; v.x += v.vx; v.y += v.vy;
+  });
+  alpha *= 0.99;
+}
+
+// ---------- drawing ----------
+function resize() {
+  const r = $('#stage').getBoundingClientRect(); W = r.width; H = r.height;
+  cv.width = W * DPR; cv.height = H * DPR; draw();
+}
+const toScreen = n => [n.x * view.k + view.x + W / 2, n.y * view.k + view.y + H / 2];
+const toWorld = (sx, sy) => [(sx - W / 2 - view.x) / view.k, (sy - H / 2 - view.y) / view.k];
+function shape(n, x, y, r, col) {
+  const t = TYPES[n.type];
+  ctx.beginPath();
+  if (t.shape === 'square') ctx.roundRect(x - r, y - r, r * 2, r * 2, 2);
+  else if (t.shape === 'diamond') { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.2, y); ctx.lineTo(x, y + r * 1.2); ctx.lineTo(x - r * 1.2, y); ctx.closePath(); }
+  else ctx.arc(x, y, r, 0, Math.PI * 2);
+  // 2px surface ring keeps overlapping marks apart
+  ctx.lineWidth = 2; ctx.strokeStyle = C['--surface-0']; ctx.stroke();
+  if (t.shape === 'ring') { ctx.fillStyle = C['--surface-1']; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = col; ctx.stroke(); }
+  else { ctx.fillStyle = col; ctx.fill(); }
+}
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  const dim = matches.size > 0;
+  ctx.lineWidth = 1;
+  visLinks.forEach(([p, c]) => {
+    const [x1, y1] = toScreen(p), [x2, y2] = toScreen(c);
+    ctx.strokeStyle = C['--edge']; ctx.globalAlpha = dim && !matches.has(c.id) ? 0.35 : 1;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  });
+  vis.forEach(n => {
+    const [x, y] = toScreen(n), t = TYPES[n.type], r = Math.max(3, t.r * Math.min(1.6, Math.max(0.7, view.k)));
+    if (x < -50 || y < -50 || x > W + 50 || y > H + 50) return;
+    ctx.globalAlpha = dim && !matches.has(n.id) && n.type !== 'root' ? 0.25 : 1;
+    shape(n, x, y, r, C[t.col]);
+    if (hasKids(n) && !expanded.has(n.id) && n.type !== 'group') {  // "+" badge: has hidden children
+      ctx.fillStyle = C['--text-secondary']; ctx.font = '600 10px system-ui'; ctx.fillText('+', x + r + 1, y - r + 2);
+    }
+    if (n === selected || n === hover) { ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.strokeStyle = C['--text-primary']; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (showLabel(n)) {
+      let lbl = displayLabel(n); if (lbl.length > 42) lbl = lbl.slice(0, 40) + '…';
+      ctx.font = `${n.type === 'root' ? '600 14px' : n.type === 'project' ? '600 12px' : '11.5px'} system-ui`;
+      // write the name on the side facing away from the parent, so fanned-out leaves don't cover each other
+      const p = n.parent && byId.get(n.parent), left = p && n.x < p.x - 2 && n.type !== 'root';
+      ctx.textAlign = left ? 'right' : 'left';
+      const tx = left ? x - r - 4 : x + r + 4;
+      ctx.lineWidth = 3; ctx.strokeStyle = C['--surface-0']; ctx.strokeText(lbl, tx, y + 4);
+      ctx.fillStyle = n.type === 'session' || n.type === 'memory' || n.type === 'note' ? C['--text-secondary'] : C['--text-primary'];
+      ctx.fillText(lbl, tx, y + 4);
+      ctx.textAlign = 'left';
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+function loop() { tick(); draw(); requestAnimationFrame(loop); }
+
+// ---------- interaction ----------
+function nodeAt(sx, sy) {
+  let best = null, bd = Infinity;
+  vis.forEach(n => { const [x, y] = toScreen(n), d = Math.hypot(x - sx, y - sy), hit = Math.max(10, TYPES[n.type].r * view.k + 6);
+    if (d < hit && d < bd) { bd = d; best = n; } });
+  return best;
+}
+let drag = null, panning = null, moved = false;
+cv.addEventListener('mousedown', e => {
+  const n = nodeAt(e.offsetX, e.offsetY); moved = false;
+  if (n) { drag = n; n.fixed = true; } else panning = {x: e.offsetX - view.x, y: e.offsetY - view.y};
+  cv.classList.add('drag');
+});
+addEventListener('mousemove', e => {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (drag) { const [wx, wy] = toWorld(sx, sy); drag.x = wx; drag.y = wy; moved = true; alpha = Math.max(alpha, 0.3); return; }
+  if (panning) { view.x = sx - panning.x; view.y = sy - panning.y; moved = true; userView = true; return; }
+  if (e.target !== cv) return;
+  hover = nodeAt(sx, sy);
+  if (hover) {
+    const t = TYPES[hover.type];
+    tip.innerHTML = `<b>${esc(displayLabel(hover))}</b><div class="sub">${t.label}${hover.date ? ' · ' + hover.date : ''}${hover.count ? ' · ' + hover.count + ' sessions' : ''}${hasKids(hover) ? ' · click to ' + (expanded.has(hover.id) ? 'collapse' : 'expand') : ''}</div>`;
+    tip.style.display = 'block'; tip.style.left = Math.min(sx + 14, W - 300) + 'px'; tip.style.top = (sy + 14) + 'px';
+  } else tip.style.display = 'none';
+});
+addEventListener('mouseup', e => {
+  cv.classList.remove('drag');
+  if (drag && !moved) { const n = drag; n.fixed = false; click(n); }
+  else if (drag) drag.fixed = true;  // dropped nodes stay where you put them
+  drag = null; panning = null;
+});
+cv.addEventListener('contextmenu', e => {  // right-click: flip names for this node's whole branch
+  const n = nodeAt(e.offsetX, e.offsetY); if (!n) return;
+  e.preventDefault();
+  // a branch counts as "shown" only if every child name is already shown; a single node looks at itself
+  const shownBefore = (() => { const s = selected, h = hover; selected = hover = null;
+    const ids = hasKids(n) ? kids.get(n.id) : [n.id], v = ids.every(id => showLabel(byId.get(id)));
+    selected = s; hover = h; return v; })();
+  setBranchNames(n, shownBefore ? 'hide' : 'show');
+  if (selected === n) select(n, false);
+  toast(`Names ${shownBefore ? 'hidden' : 'shown'} for “${n.label}”${hasKids(n) ? ' and everything under it' : ''}`);
+});
+cv.addEventListener('dblclick', e => {
+  const n = nodeAt(e.offsetX, e.offsetY); if (!n) return;
+  expandDeep(n.id); rebuild();
+});
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); userView = true;
+  const k =Math.min(4, Math.max(0.15, view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+  const [wx, wy] = toWorld(e.offsetX, e.offsetY);
+  view.k = k; view.x = e.offsetX - W / 2 - wx * k; view.y = e.offsetY - H / 2 - wy * k;
+}, {passive: false});
+function click(n) {
+  if (hasKids(n)) {
+    if (expanded.has(n.id) && n === selected) { expanded.delete(n.id); }
+    else expanded.add(n.id);
+    // a project opens its groups one level deeper so the tree is visible
+    if (n.type === 'project' && expanded.has(n.id)) (kids.get(n.id) || []).forEach(k => { if (byId.get(k).type === 'group' && (kids.get(k) || []).length <= 12) expanded.add(k); });
+    rebuild();
+  }
+  select(n, true);
+}
+function fit(auto) {
+  if (!vis.length) return;
+  if (auto !== true) userView = false;
+  const xs = vis.map(n => n.x), ys = vis.map(n => n.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  // leave room at the sides for names that are switched on (leaf names are long)
+  const padX = vis.some(n => !['root', 'group', 'project'].includes(n.type) && showLabel(n)) ? 230 : 110;
+  const k = Math.min(1.6, Math.max(0.15, Math.min((W - 2 * padX) / (maxX - minX || 1), (H - 80) / (maxY - minY || 1))));
+  const tx = -((minX + maxX) / 2) * k, ty = -((minY + maxY) / 2) * k;
+  const s = auto === true ? 0.25 : 1;  // auto-fit eases in, button snaps
+  view.k += (k - view.k) * s; view.x += (tx - view.x) * s; view.y += (ty - view.y) * s;
+}
+
+// ---------- side panel ----------
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 1800); }
+function copy(text) { navigator.clipboard.writeText(text).then(() => toast('Copied, paste it into Claude')); }
+const prompts = p => ({
+  'Update notes': `Using my Claude Brain (${G.brain}), read the recent sessions for the project "${p.label}" (PROJECTS-INDEX.md) and its memories, then create or update projects/${p.label}.md: paths, stack, how to run, deploy, gotchas, what is done and what is open. Short and factual, no secrets.`,
+  'Find open issues': `Project "${p.label}" (folder: ${p.cwd}). Check my Claude Brain (${G.brain}) note projects/${p.label}.md and the latest sessions for this project, tell me what is still open or broken, and propose the fix. Don't edit until I say so.`,
+  'Continue work': `Continue where I left off in "${p.label}". Read projects/${p.label}.md and the most recent session for it in my Claude Brain (${G.brain}), summarise where things stand, and list the next steps.`,
+});
+async function select(n, fetchFile) {
+  selected = n; app.classList.remove('panel-closed'); setTimeout(resize, 0);
+  const t = TYPES[n.type], kidsN = (kids.get(n.id) || []).length;
+  let h = `<span class="chip">${t.label}</span>${n.parent ? `<a href="#" data-goto="${esc(n.parent)}" class="sub">↑ ${esc(byId.get(n.parent).label)}</a>` : ''}<h2>${esc(n.label)}</h2><div class="kv">`;
+  if (n.type === 'root') h += `<b>Folder</b><code>${esc(n.brain)}</code><b>Projects</b><span>${n.counts.projects}</span><b>Sessions</b><span>${n.counts.sessions}</span><b>Notes</b><span>${n.counts.notes}</span><b>Data from</b><span>${esc(n.generated)}</span>`;
+  if (n.type === 'project') h += `<b>Folder</b><code>${esc(n.cwd)}</code><b>Sessions</b><span>${n.count} (${n.turns} turns)</span><b>Active</b><span>${n.first.slice(0, 10)} → ${n.last.slice(0, 10)}</span><b>Note</b><span>${n.note ? 'yes' : 'not yet'}</span>`;
+  if (n.date) h += `<b>Date</b><span>${esc(n.date)}</span><b>Turns</b><span>${n.turns}</span>`;
+  if (n.modified) h += `<b>Updated</b><span>${esc(n.modified)}</span>`;
+  if (n.file) h += `<b>File</b><code>${esc(n.file)}</code>`;
+  if (kidsN) h += `<b>Children</b><span>${kidsN}</span>`;
+  h += `</div><div class="actions">`;
+  if (kidsN) h += `<button data-act="toggle">${expanded.has(n.id) ? 'Collapse' : 'Expand'}</button><button data-act="deep">Expand everything under it</button><button data-act="focus">Show only this</button>`;
+  {
+    const ov = nameOverride(n), what = kidsN ? 'this branch' : 'this node';
+    h += `</div><div class="actions"><span class="sub" style="align-self:center">Names in ${what}:</span>`;
+    h += `<button data-act="names" data-s="show"${ov && ov.state === 'show' && ov.at === n ? ' disabled' : ''}>Show</button>`;
+    h += `<button data-act="names" data-s="hide"${ov && ov.state === 'hide' && ov.at === n ? ' disabled' : ''}>Hide</button>`;
+    if (ov && ov.at === n) h += `<button data-act="names" data-s="">Follow setting</button>`;
+    else if (ov) h += `<span class="sub" style="align-self:center">(${ov.state === 'show' ? 'shown' : 'hidden'} by “${esc(ov.at.label)}”)</span>`;
+    h += `</div><div class="actions">`;
+  }
+  if (n.type === 'project') Object.keys(prompts(n)).forEach(k => h += `<button data-act="prompt" data-k="${k}">Copy prompt: ${k}</button>`);
+  if (n.sid) h += `<button data-act="resume">Copy resume command</button>`;
+  if (n.file) h += `<button data-act="path">Copy file path</button>`;
+  h += `</div>`;
+  if (kidsN && !n.file) {
+    const list = (kids.get(n.id) || []).map(k => byId.get(k)).filter(c => !(rangeOn() && c.type === 'session' && !inRange(c)));
+    const hiddenN = kidsN - list.length;
+    h += `<div class="md">${hiddenN ? `<div class="sub">${hiddenN} session${hiddenN === 1 ? '' : 's'} outside the date range hidden</div>` : ''}${list.slice(0, 60).map(c => `<div><a href="#" data-goto="${esc(c.id)}">${esc(displayLabel(c))}</a> <span class="sub">${TYPES[c.type].label}${c.date ? ' · ' + c.date.slice(0, 10) : ''}</span></div>`).join('')}${list.length > 60 ? `<div class="sub">…${list.length - 60} more</div>` : ''}</div>`;
+  }
+  h += `<div class="md" id="mdBody">${n.file && fetchFile ? '<span class="sub">Loading…</span>' : ''}</div>`;
+  $('#panel').innerHTML = h;
+  if (n.file && fetchFile) {
+    const r = await fetch('/api/file?path=' + encodeURIComponent(n.file));
+    if (selected === n) $('#mdBody').innerHTML = r.ok ? md(await r.text()) : '<span class="sub">File not found.</span>';
+  }
+}
+$('#panel').addEventListener('click', e => {
+  const g = e.target.closest('[data-goto]');
+  if (g) { e.preventDefault(); const n = byId.get(g.dataset.goto); ancestors(n).forEach(a => expanded.add(a)); expanded.add(n.parent); rebuild(); select(n, true); centerOn(n); return; }
+  const b = e.target.closest('button[data-act]'); if (!b || !selected) return;
+  const n = selected, a = b.dataset.act;
+  if (a === 'toggle') { expanded.has(n.id) ? expanded.delete(n.id) : expanded.add(n.id); rebuild(); select(n, false); }
+  if (a === 'deep') { expandDeep(n.id); rebuild(); select(n, false); }
+  if (a === 'focus') { expanded = new Set([...ancestors(n), n.id]); (kids.get(n.id) || []).forEach(k => expanded.add(k)); rebuild(); setTimeout(fit, 600); }
+  if (a === 'names') { setBranchNames(n, b.dataset.s || null); select(n, false); if (!userView) fit(); }
+  if (a === 'prompt') copy(prompts(n)[b.dataset.k]);
+  if (a === 'resume') copy(`claude --resume ${n.sid}`);
+  if (a === 'path') copy(`${G.brain}\\${n.file.replaceAll('/', '\\')}`);
+});
+function centerOn(n) { userView = true; setTimeout(() => { view.x = -n.x * view.k; view.y = -n.y * view.k; }, 250); }
+
+// tiny markdown renderer (headings, lists, code, tables, links, bold, details)
+function md(src) {
+  src = src.replace(/^---\n[\s\S]*?\n---\n/, '');
+  const out = [], lines = src.split(/\r?\n/); let i = 0;
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => /^https?:/.test(u) ? `<a href="${u}" target="_blank">${t}</a>` : `<code>${t}</code>`);
+  while (i < lines.length) {
+    let l = lines[i];
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`); continue; }
+    if (/^<\/?(details|summary)/.test(l.trim())) { out.push(l.replace(/<summary>(.*?)<\/summary>/, (m, t) => `<summary>${esc(t)}</summary>`)); i++; continue; }
+    const hm = l.match(/^(#{1,4})\s+(.*)/); if (hm) { out.push(`<h${hm[1].length}>${inline(hm[2])}</h${hm[1].length}>`); i++; continue; }
+    if (/^\|.*\|\s*$/.test(l)) { const rows = []; while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      out.push('<table>' + rows.filter(r => !/^\|[\s:|-]+\|\s*$/.test(r)).map((r, ri) => '<tr>' + r.slice(1, -1).split('|').map(c => ri ? `<td>${inline(c.trim())}</td>` : `<th>${inline(c.trim())}</th>`).join('') + '</tr>').join('') + '</table>'); continue; }
+    if (/^\s*[-*]\s+/.test(l)) { const items = []; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, ''));
+      out.push('<ul>' + items.map(t => `<li>${inline(t)}</li>`).join('') + '</ul>'); continue; }
+    if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    i++;
+  }
+  return out.join('\n');
+}
+
+// ---------- toolbar ----------
+$('#q').addEventListener('input', () => {
+  const q = $('#q').value.trim().toLowerCase(); matches = new Set();
+  if (q.length < 2) { rebuild(); return; }
+  G.nodes.forEach(n => { if ((n.label + ' ' + (n.cwd || '') + ' ' + (n.file || '')).toLowerCase().includes(q)) { matches.add(n.id); ancestors(n).forEach(a => expanded.add(a)); } });
+  rebuild();
+});
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && matches.size) { const n = byId.get([...matches][0]); select(n, true); centerOn(n); } });
+$('#expandAll').onclick = () => { byId.get('g:Projects') && (kids.get('g:Projects') || []).forEach(p => { expanded.add(p); (kids.get(p) || []).forEach(k => expanded.add(k)); }); expanded.add('g:Projects'); rebuild(); setTimeout(fit, 900); };
+$('#collapse').onclick = () => { expanded = new Set(['root', 'g:Projects']); if (focus) expanded.add('p:' + focus); matches = new Set(); $('#q').value = ''; rebuild(); setTimeout(fit, 700); };
+$('#repo').onchange = e => setFocus(e.target.value);
+$('#range').onchange = e => {
+  rangePreset = e.target.value;
+  if (rangePreset === '') { dateFrom = dateTo = ''; }
+  else if (rangePreset !== 'custom') [dateFrom, dateTo] = presetDates(rangePreset);
+  else { $('#from').focus(); }
+  applyRange();
+};
+['#from', '#to'].forEach(s => $(s).onchange = () => {
+  dateFrom = $('#from').value; dateTo = $('#to').value;
+  if (dateFrom && dateTo && dateFrom > dateTo) [dateFrom, dateTo] = [dateTo, dateFrom];  // swapped by mistake
+  rangePreset = rangeOn() ? 'custom' : '';
+  applyRange();
+});
+applyRange();
+$('#names').value = nameMode;
+$('#names').onchange = e => { nameMode = e.target.value; saveNames(); };
+$('#resetNames').onclick = () => { nameOv.clear(); saveNames(); if (selected) select(selected, false); toast('Branch name choices cleared'); };
+$('#fit').onclick = fit;
+$('#reload').onclick = () => load(true);
+$('#panelBtn').onclick = () => { app.classList.toggle('panel-closed'); setTimeout(resize, 0); };
+$('#theme').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; readColors(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+addEventListener('resize', resize);
+
+readColors(); resize(); load(false).then(() => select(byId.get(focus ? 'p:' + focus : 'root'), false)); loop();
+</script></body></html>

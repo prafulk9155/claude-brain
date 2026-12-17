@@ -1,0 +1,6 @@
+#!/bin/sh
+# Claude Brain: the `brain` command (macOS / Linux / Git Bash). The work is done by tools/brain_cli.py.
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PY=python ;; *) PY=$(command -v python3 || command -v python) ;; esac
+[ -n "$PY" ] || { echo "Python 3 was not found. Install it (macOS: xcode-select --install, or brew install python)." >&2; exit 1; }
+exec "$PY" "$DIR/brain_cli.py" "$@"

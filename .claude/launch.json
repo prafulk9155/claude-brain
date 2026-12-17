@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "brain-graph",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["tools/brain_server.py", "4444", "--no-browser"],
+      "port": 4444
+    }
+  ]
+}

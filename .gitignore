@@ -1,0 +1,43 @@
+# Personal data: never commit. Everything below is created on each machine by install.ps1 or by the hooks.
+/INDEX.md
+/SESSIONS.md
+/PROJECTS-INDEX.md
+/brain-dashboard.html
+/profile/*
+/projects/*
+!/projects/_template.md
+/knowledge/*
+/decisions/*
+/prompts/*
+/inbox/
+/sessions/
+/memory-mirror/
+/config-backup/
+/reports/
+/tools/brain.config.json
+/tools/ticket-prefixes.txt
+
+# Private by the user's choice: never commit, anywhere in the repo.
+#   - any folder named private/       e.g. tools/private/, templates/private/
+#   - any file with .private in its name, e.g. notes.private.md, my-setup.private.ps1
+#   - any file named *.local.* , e.g. brain.local.json
+private/
+*.private
+*.private.*
+*.local.*
+
+# Secrets and backups: never commit.
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*secret*
+*credential*
+*.brain-backup
+
+# Noise
+__pycache__/
+*.pyc
+.claude/settings.local.json
