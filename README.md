@@ -18,6 +18,18 @@ git-ignored, so pushing the repo never publishes your data. Do not remove those 
 
 ---
 
+## Preview
+
+![Overview: counts, activity, recent sessions and notes](docs/images/app-home.png)
+
+| Node graph | Work report |
+|---|---|
+| ![Graph of projects, sessions and notes](docs/images/app-graph.png) | ![Work report with a timesheet](docs/images/app-report.png) |
+
+All projects and sessions shown are made-up sample data.
+
+---
+
 ## Contents
 [Requirements](#requirements) · [Install (Windows)](#install-windows) · [Install (macOS / Linux)](#install-macos--linux) · [First steps](#first-steps-after-installing) ·
 [Daily use](#daily-use) · [Desktop app](#the-desktop-app) · [`brain` command](#the-brain-command-any-terminal-any-folder) ·
